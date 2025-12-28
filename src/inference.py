@@ -1,7 +1,6 @@
 import torch
 import os
 import json
-from data_manager import PROJECT_ROOT
 
 def predict_word(model, vectorizer, device, word):
     model.eval()
@@ -20,12 +19,11 @@ def predict_word(model, vectorizer, device, word):
     return probabilities.cpu().numpy()[0]
 
 
-def select_model_interactively(models_folder_name="models"):
+def select_model_interactively(models_folder):
     """
     Scans the models directory, parses metadata, displays a table,
     and asks the user to pick one.
     """
-    models_folder = os.path.join(PROJECT_ROOT, models_folder_name)
 
     if not os:
         print(f"No models directory found at '{models_folder}'. Train your first model")

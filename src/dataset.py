@@ -7,10 +7,6 @@ import numpy as np
 from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.model_selection import train_test_split
 
-# === CONFIGURATION ===
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(PROJECT_ROOT, "data")
-
 
 SOURCES = {
     "german": {
@@ -51,13 +47,13 @@ SOURCES = {
 }
 
 
-def _download_and_process_languages(lang: str, info: Dict[str, str], output_path: str) -> None:
+def _download_and_process_languages(lang: str, info: Dict[str, str], data_dir, output_path: str) -> None:
     """
     Downloads, processes and stores raw language files for later use.
     """
     try:
-        if not os.path.exists(DATA_DIR):
-            os.makedirs(DATA_DIR)
+        if not os.path.exists(data_dir):
+            os.makedirs(data_dir)
 
         print(f"[{lang}] Downloading from {info['url']}...")
         with urllib.request.urlopen(info["url"]) as response:
@@ -83,7 +79,7 @@ def _download_and_process_languages(lang: str, info: Dict[str, str], output_path
         raise RuntimeError(f"Failed to download {lang}: {e}")
 
 
-def get_file_path(lang: str) -> str:
+def get_file_path(data_dir, lang: str) -> str:
     """
     Searches filepath to given language, triggers download if it does no exist yet.
     """
@@ -91,11 +87,11 @@ def get_file_path(lang: str) -> str:
         raise ValueError(f"Language '{lang}' not supported. Options: {list(SOURCES.keys())}")
 
     info = SOURCES[lang]
-    output_path = os.path.join(DATA_DIR, info["filename"])
+    output_path = os.path.join(data_dir, info["filename"])
 
     if not os.path.exists(output_path):
         print(f"[{lang}] Data missing locally. Initiating download...")
-        _download_and_process_languages(lang, info, output_path)
+        _download_and_process_languages(lang, info, data_dir, output_path)
 
     return output_path
 
@@ -126,7 +122,8 @@ def build_test_and_training_data(sample_count: int,
                                  lang_map: Dict[str, int],
                                  min_gram: int,
                                  max_gram: int,
-                                 n_gram_count: int):
+                                 n_gram_count: int,
+                                 data_dir):
     """
     Orchestrates the pipeline: Load -> Sample -> Vectorize -> Split
     Returns: X_train, y_train, X_test, y_test, vectorizer
@@ -137,7 +134,7 @@ def build_test_and_training_data(sample_count: int,
     # Iterate through our defined languages
     for lang, label_idx in lang_map.items():
         # Get path (downloads if necessary)
-        file_path = get_file_path(lang)
+        file_path = get_file_path(data_dir, lang)
         # Load data
         words, labels = load_and_sample_words(file_path, label_idx, sample_count)
 
@@ -151,29 +148,18 @@ def build_test_and_training_data(sample_count: int,
     vectorizer = CountVectorizer(analyzer='char', ngram_range=(min_gram, max_gram), max_features=n_gram_count)
 
     # Transform raw text to feature matrix
-    X = vectorizer.fit_transform(x_raw).toarray().astype(np.float32)
+    x = vectorizer.fit_transform(x_raw).toarray().astype(np.float32)
     y = np.array(y_raw)
 
     # Split into Train/Test
     # Stratify ensures we keep the same ratio of languages in train and test sets
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=test_ratio, shuffle=True, stratify=y, random_state=42
+    x_train, x_test, y_train, y_test = train_test_split(
+        x, y, test_size=test_ratio, shuffle=True, stratify=y, random_state=42
     )
 
     print("-" * 30)
-    print(f"Training Matrix Shape: {X_train.shape}")
-    print(f"Testing Matrix Shape:  {X_test.shape}")
+    print(f"Training Matrix Shape: {x_train.shape}")
+    print(f"Testing Matrix Shape:  {x_test.shape}")
     print("-" * 30)
 
-    return X_train, y_train, X_test, y_test, vectorizer
-
-
-if __name__ == "__main__":
-    # Example usage
-    # We use a smaller sample count here for a quick test run
-    X_train, y_train, X_test, y_test, vectorizer = build_test_and_training_data(
-        sample_count=20000,
-        test_ratio=0.2
-    )
-
-    print("\nPipeline execution complete. Ready for model training.")
+    return x_train, y_train, x_test, y_test, vectorizer
