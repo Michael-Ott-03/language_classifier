@@ -107,9 +107,7 @@ def load_model(model_folder_path: str) -> Tuple[nn.Module, Any, torch.device]:
     device = torch.device(
         "cuda"
         if torch.cuda.is_available()
-        else "mps"
-        if torch.backends.mps.is_available()
-        else "cpu"
+        else "mps" if torch.backends.mps.is_available() else "cpu"
     )
     model.to(device)
     model.eval()  # Important: Disable Dropout for inference

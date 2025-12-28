@@ -53,7 +53,9 @@ def select_model_interactively(models_folder: str) -> Optional[str]:
     """
 
     if not os.path.exists(models_folder):
-        print(f"No models directory found at '{models_folder}'. Train your first model.")
+        print(
+            f"No models directory found at '{models_folder}'. Train your first model."
+        )
         return None
 
     # 1. Gather Model Data
@@ -100,7 +102,7 @@ def select_model_interactively(models_folder: str) -> Optional[str]:
     print("-" * 65)
 
     for i, c in enumerate(candidates):
-        acc_str = f"{c['accuracy']:.2%}" if c['accuracy'] else "N/A"
+        acc_str = f"{c['accuracy']:.2%}" if c["accuracy"] else "N/A"
         print(f"{i:<4} | {c['timestamp']:<20} | {acc_str:<10} | {c['id']}")
     print("=" * 65)
 
@@ -118,6 +120,6 @@ def select_model_interactively(models_folder: str) -> Optional[str]:
             idx = int(choice)
             if 0 <= idx < len(candidates):
                 print(f"Selected: {candidates[idx]['id']}")
-                return candidates[idx]['path']
+                return candidates[idx]["path"]
 
         print("Invalid selection. Please enter a valid number or 'q'.")

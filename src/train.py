@@ -56,9 +56,7 @@ def train_model(
     device = torch.device(
         "cuda"
         if torch.cuda.is_available()
-        else "mps"
-        if torch.backends.mps.is_available()
-        else "cpu"
+        else "mps" if torch.backends.mps.is_available() else "cpu"
     )
     print(f"Training on hardware: {device}")
     model.to(device)
@@ -99,8 +97,8 @@ def train_model(
                 test_outputs = model(x_test_tensor)
                 _, predicted = torch.max(test_outputs.data, 1)
                 accuracy = (
-                    (predicted == y_test_tensor).sum().item() / y_test_tensor.size(0)
-                )
+                    predicted == y_test_tensor
+                ).sum().item() / y_test_tensor.size(0)
 
             print(f"{epoch + 1:<10} | {loss.item():.4f}       | {accuracy:.2%}")
 

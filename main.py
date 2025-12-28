@@ -1,4 +1,6 @@
-from src.config import *
+from src.config import (DATA_DIR, DROPOUT_RATE, EPOCHS, HIDDEN_DIM, LANG_MAP,
+                        LEARNING_RATE, MAX_GRAM, MIN_GRAM, MODELS_DIR,
+                        N_GRAM_COUNT, SAMPLE_COUNT, TEST_RATIO)
 from src.dataset import build_test_and_training_data
 from src.inference import predict_word, select_model_interactively
 from src.train import train_model
