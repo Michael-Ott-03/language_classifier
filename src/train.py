@@ -1,19 +1,47 @@
+from typing import Tuple
+
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from model import LanguageClassifier
 
-def train_model(x_train,
-                y_train,
-                x_test,
-                y_test,
-                input_dim: int,
-                hidden_dim: int,
-                output_dim: int,
-                learning_rate: float,
-                epochs: int,
-                dropout_rate: float
-                ):
+from src.model import LanguageClassifier
+
+
+def train_model(
+    x_train: np.ndarray,
+    y_train: np.ndarray,
+    x_test: np.ndarray,
+    y_test: np.ndarray,
+    input_dim: int,
+    hidden_dim: int,
+    output_dim: int,
+    learning_rate: float,
+    epochs: int,
+    dropout_rate: float,
+) -> Tuple[nn.Module, torch.device, float]:
+    """
+    Initializes and trains the Neural Network on the provided data.
+
+    Args:
+        x_train: Training features.
+        y_train: Training labels.
+        x_test: Testing features.
+        y_test: Testing labels.
+        input_dim: Dimension of input features.
+        hidden_dim: Dimension of hidden layers.
+        output_dim: Number of output classes.
+        learning_rate: Optimizer learning rate.
+        epochs: Number of training loops.
+        dropout_rate: Dropout probability.
+
+    Returns:
+        Tuple containing:
+        - Trained model
+        - Active device
+        - Final test accuracy
+    """
+
     # Convert Numpy arrays to PyTorch Tensors
     # Float32 for inputs (features), Long (Int64) for targets (class indices)
     x_train_tensor = torch.tensor(x_train, dtype=torch.float32)
@@ -21,12 +49,17 @@ def train_model(x_train,
     x_test_tensor = torch.tensor(x_test, dtype=torch.float32)
     y_test_tensor = torch.tensor(y_test, dtype=torch.long)
 
-    # --- C. Model Initialization ---
+    # Initialize Model
     model = LanguageClassifier(input_dim, hidden_dim, output_dim, dropout_rate)
 
     # Check for GPU (CUDA) or Apple Silicon (MPS)
     device = torch.device(
-        "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
+        "cuda"
+        if torch.cuda.is_available()
+        else "mps"
+        if torch.backends.mps.is_available()
+        else "cpu"
+    )
     print(f"Training on hardware: {device}")
     model.to(device)
 
@@ -40,10 +73,12 @@ def train_model(x_train,
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.Adam(model.parameters(), lr=learning_rate)
 
-    # --- D. Training Loop ---
+    # Training Loop
     print("\nStarting Training...")
     print(f"{'Epoch':<10} | {'Train Loss':<12} | {'Test Acc':<10}")
     print("-" * 35)
+
+    accuracy = 0.0
 
     for epoch in range(epochs):
         model.train()  # Set to training mode (enables Dropout)
@@ -54,17 +89,18 @@ def train_model(x_train,
 
         # 2. Backward Pass (Backpropagation)
         optimizer.zero_grad()  # Clear old gradients
-        loss.backward()  # Calculate new gradients (dLoss/dWeights)
+        loss.backward()  # Calculate new gradients
         optimizer.step()  # Update weights
 
-        # 3. Evaluation (every epoch)
+        # 3. Evaluation (every 5 epochs)
         if (epoch + 1) % 5 == 0:
             model.eval()  # Set to eval mode (disables Dropout)
             with torch.no_grad():
                 test_outputs = model(x_test_tensor)
-                # torch.max returns (max_values, indices). We want indices.
                 _, predicted = torch.max(test_outputs.data, 1)
-                accuracy = (predicted == y_test_tensor).sum().item() / y_test_tensor.size(0)
+                accuracy = (
+                    (predicted == y_test_tensor).sum().item() / y_test_tensor.size(0)
+                )
 
             print(f"{epoch + 1:<10} | {loss.item():.4f}       | {accuracy:.2%}")
 
