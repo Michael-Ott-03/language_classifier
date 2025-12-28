@@ -31,5 +31,5 @@ HIDDEN_DIM = 128
 
 # Training parameters
 LEARNING_RATE = 0.002
-EPOCHS = 15
+EPOCHS = 50
 DROPOUT_RATE = 0.25
